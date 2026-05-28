@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLAN & Switch Security</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:
+    radial-gradient(circle at top left,#00f0ff22,transparent 30%),
+    radial-gradient(circle at bottom right,#ff00ff22,transparent 30%),
+    linear-gradient(135deg,#050816,#0f172a,#020617);
+
+    color:white;
+    overflow-x:hidden;
+}
+
+header{
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    text-align:center;
+    position:relative;
+}
+
+header h1{
+    font-size:5rem;
+    background:linear-gradient(90deg,#00e5ff,#00ff95,#ffd500);
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+    animation:glow 3s infinite alternate;
+}
+
+header p{
+    margin-top:20px;
+    font-size:1.3rem;
+    color:#d1d5db;
+    max-width:800px;
+}
+
+@keyframes glow{
+    from{
+        filter:drop-shadow(0 0 10px #00e5ff);
+    }
+    to{
+        filter:drop-shadow(0 0 30px #00ff95);
+    }
+}
+
+nav{
+    position:sticky;
+    top:0;
+    z-index:999;
+    backdrop-filter:blur(15px);
+    background:#00000088;
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:15px;
+    padding:20px;
+    border-bottom:1px solid #ffffff22;
+}
+
+nav button{
+    background:linear-gradient(135deg,#2563eb,#06b6d4);
+    color:white;
+    border:none;
+    padding:14px 24px;
+    border-radius:14px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:.3s;
+}
+
+nav button:hover{
+    transform:translateY(-4px) scale(1.05);
+    box-shadow:0 0 20px #00e5ff;
+}
+
+section{
+    max-width:1300px;
+    margin:80px auto;
+    padding:50px;
+}
+
+.title{
+    font-size:3rem;
+    margin-bottom:30px;
+    color:#00e5ff;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+    gap:25px;
+}
+
+.card{
+    background:linear-gradient(145deg,#111827,#1e293b);
+    border:1px solid #ffffff11;
+    border-radius:25px;
+    padding:30px;
+    transition:.4s;
+    position:relative;
+    overflow:hidden;
+}
+
+.card::before{
+    content:'';
+    position:absolute;
+    width:200%;
+    height:200%;
+    background:linear-gradient(45deg,transparent,#00e5ff22,transparent);
+    top:-50%;
+    left:-50%;
+    transform:rotate(25deg);
+}
+
+.card:hover{
+    transform:translateY(-10px);
+    box-shadow:
+    0 0 20px #00e5ff55,
+    0 0 40px #00ff9555;
+}
+
+.card h3{
+    margin-bottom:15px;
+    color:#00ff95;
+    position:relative;
+}
+
+.card p{
+    line-height:1.7;
+    color:#d1d5db;
+    position:relative;
+}
+
+.attack{
+    border-left:5px solid #ff004c;
+}
+
+.attack h3{
+    color:#ff4d7a;
+}
+
+.code{
+    margin-top:30px;
+    background:#020617;
+    border:1px solid #00e5ff33;
+    border-radius:20px;
+    padding:25px;
+    color:#00ff95;
+    font-family:monospace;
+    overflow:auto;
+    line-height:1.7;
+}
+
+.hero-box{
+    margin-top:40px;
+    padding:30px;
+    border-radius:25px;
+    background:linear-gradient(135deg,#00e5ff22,#00ff9522);
+    border:1px solid #00e5ff33;
+    text-align:center;
+}
+
+.hero-box h2{
+    font-size:2.5rem;
+    margin-bottom:20px;
+    color:#ffd500;
+}
+
+.hero-box p{
+    font-size:1.1rem;
+    line-height:1.8;
+}
+
+footer{
+    text-align:center;
+    padding:40px;
+    background:#000814;
+    border-top:1px solid #ffffff11;
+}
+
+.topBtn{
+    position:fixed;
+    right:25px;
+    bottom:25px;
+    width:60px;
+    height:60px;
+    border:none;
+    border-radius:50%;
+    background:linear-gradient(135deg,#00e5ff,#00ff95);
+    color:black;
+    font-size:24px;
+    cursor:pointer;
+    display:none;
+    font-weight:bold;
+    box-shadow:0 0 20px #00e5ff88;
+}
+
+.matrix{
+    position:fixed;
+    width:100%;
+    height:100%;
+    z-index:-1;
+    opacity:.08;
+    pointer-events:none;
+}
+
+@media(max-width:700px){
+
+header h1{
+    font-size:3rem;
+}
+
+.title{
+    font-size:2rem;
+}
+
+section{
+    padding:25px;
+}
+
+}
+
+</style>
+</head>
+<body>
+
+<canvas class="matrix" id="matrix"></canvas>
+
+<header>
+
+<h1>VLAN & SWITCH SECURITY</h1>
+
+<p>
+Modern hálózati biztonsági és VLAN oktatóoldal.
+Portok • VLAN kiosztás • Trunk • Attackok • Védekezés • Switch security
+</p>
+
+<div class="hero-box">
+<h2>Cyber Network Defense</h2>
+<p>
+Interaktív modern oldal GitHub Pages-hez. 
+Tanuld meg hogyan működnek a VLAN-ok, switch portok és a legismertebb Layer2 támadások.
+</p>
+</div>
+
+</header>
+
+<nav>
+<button onclick="go('vlan')">VLAN</button>
+<button onclick="go('ports')">Portok</button>
+<button onclick="go('attacks')">Támadások</button>
+<button onclick="go('defense')">Védekezés</button>
+</nav>
+
+<section id="vlan">
+
+<h2 class="title">VLAN Kiosztás</h2>
+
+<div class="grid">
+
+<div class="card">
+<h3>VLAN 10</h3>
+<p>Iroda hálózat — Adminisztráció</p>
+<p>192.168.10.0/24</p>
+</div>
+
+<div class="card">
+<h3>VLAN 20</h3>
+<p>Vendég WIFI hálózat</p>
+<p>192.168.20.0/24</p>
+</div>
+
+<div class="card">
+<h3>VLAN 30</h3>
+<p>Szerver infrastruktúra</p>
+<p>192.168.30.0/24</p>
+</div>
+
+<div class="card">
+<h3>VLAN 99</h3>
+<p>Management VLAN</p>
+<p>Switch management</p>
+</div>
+
+</div>
+
+<div class="code">
+
+Switch Config:
+
+interface fa0/1
+switchport mode access
+switchport access vlan 10
+
+interface gi0/1
+switchport mode trunk
+
+</div>
+
+</section>
+
+<section id="ports">
+
+<h2 class="title">Switch Portok</h2>
+
+<div class="grid">
+
+<div class="card">
+<h3>Access Port</h3>
+<p>Egy VLAN-hoz tartozik. PC-k és végpontok számára.</p>
+</div>
+
+<div class="card">
+<h3>Trunk Port</h3>
+<p>Több VLAN forgalmát továbbítja egyszerre.</p>
+</div>
+
+<div class="card">
+<h3>Native VLAN</h3>
+<p>Címkézetlen forgalom VLAN-ja trunk kapcsolaton.</p>
+</div>
+
+<div class="card">
+<h3>Port Security</h3>
+<p>MAC cím alapú hozzáférés szabályozás.</p>
+</div>
+
+</div>
+
+</section>
+
+<section id="attacks">
+
+<h2 class="title">Layer2 Támadási Lehetőségek</h2>
+
+<div class="grid">
+
+<div class="card attack">
+<h3>VLAN Hopping</h3>
+<p>
+A támadó trunk kapcsolatot próbál létrehozni a switch-csel,
+hogy más VLAN-okba is beléphessen.
+</p>
+</div>
+
+<div class="card attack">
+<h3>Double Tagging</h3>
+<p>
+Két VLAN tag használatával a csomag átjuthat más VLAN-ba.
+</p>
+</div>
+
+<div class="card attack">
+<h3>MAC Flooding</h3>
+<p>
+Több ezer hamis MAC cím küldése,
+amivel túlterhelik a CAM táblát.
+</p>
+</div>
+
+<div class="card attack">
+<h3>ARP Spoofing</h3>
+<p>
+Hamis ARP válaszokkal lehallgatható vagy módosítható a forgalom.
+</p>
+</div>
+
+<div class="card attack">
+<h3>DHCP Starvation</h3>
+<p>
+A támadó elfogyasztja az összes DHCP címet.
+</p>
+</div>
+
+<div class="card attack">
+<h3>Rogue DHCP Server</h3>
+<p>
+Hamis DHCP szerver rossz gateway-t oszt ki.
+</p>
+</div>
+
+<div class="card attack">
+<h3>STP Attack</h3>
+<p>
+A támadó root bridge szerepet próbál szerezni.
+</p>
+</div>
+
+<div class="card attack">
+<h3>BPDU Spoofing</h3>
+<p>
+Hamis BPDU csomagok küldése a topológia módosításához.
+</p>
+</div>
+
+<div class="card attack">
+<h3>CAM Table Overflow</h3>
+<p>
+A switch memóriájának túlterhelése hamis MAC címekkel.
+</p>
+</div>
+
+<div class="card attack">
+<h3>DNS Spoofing</h3>
+<p>
+Hamis DNS válaszokkal rossz szerverre irányítás.
+</p>
+</div>
+
+<div class="card attack">
+<h3>Packet Sniffing</h3>
+<p>
+Forgalom lehallgatása promiscuous módban.
+</p>
+</div>
+
+<div class="card attack">
+<h3>Man In The Middle</h3>
+<p>
+A támadó középre ékelődik két eszköz kommunikációjában.
+</p>
+</div>
+
+</div>
+
+</section>
+
+<section id="defense">
+
+<h2 class="title">Védekezési Technikák</h2>
+
+<div class="grid">
+
+<div class="card">
+<h3>DHCP Snooping</h3>
+<p>Megakadályozza a rogue DHCP szervereket.</p>
+</div>
+
+<div class="card">
+<h3>Dynamic ARP Inspection</h3>
+<p>Védi a hálózatot ARP spoofing ellen.</p>
+</div>
+
+<div class="card">
+<h3>BPDU Guard</h3>
+<p>Blokkolja a hamis switch-eket.</p>
+</div>
+
+<div class="card">
+<h3>Storm Control</h3>
+<p>Korlátozza a broadcast flood támadásokat.</p>
+</div>
+
+<div class="card">
+<h3>ACL Szabályok</h3>
+<p>Forgalom szűrése VLAN-ok között.</p>
+</div>
+
+<div class="card">
+<h3>Private VLAN</h3>
+<p>Izolálja ugyanazon VLAN hostjait.</p>
+</div>
+
+</div>
+
+<div class="code">
+
+Security Example:
+
+switchport port-security
+switchport port-security maximum 2
+switchport port-security violation shutdown
+
+ip dhcp snooping
+ip arp inspection vlan 10
+
+</div>
+
+</section>
+
+<footer>
+<h2>Cyber Security Network Lab</h2>
+<p>Modern GitHub Pages kompatibilis hálózati oktatóoldal</p>
+</footer>
+
+<button class="topBtn" id="topBtn">↑</button>
+
+<script>
+
+function go(id){
+    document.getElementById(id).scrollIntoView({
+        behavior:"smooth"
+    });
+}
+
+const topBtn = document.getElementById("topBtn");
+
+window.addEventListener("scroll",()=>{
+
+    if(window.scrollY > 400){
+        topBtn.style.display="block";
+    }else{
+        topBtn.style.display="none";
+    }
+
+});
+
+topBtn.onclick = ()=>{
+    window.scrollTo({
+        top:0,
+        behavior:"smooth"
+    });
+};
+
+const canvas = document.getElementById("matrix");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const letters = "01";
+const fontSize = 14;
+const columns = canvas.width/fontSize;
+
+const drops = [];
+
+for(let x=0;x<columns;x++){
+    drops[x]=1;
+}
+
+function draw(){
+
+    ctx.fillStyle="rgba(0,0,0,0.05)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    ctx.fillStyle="#00ff95";
+    ctx.font=fontSize+"px monospace";
+
+    for(let i=0;i<drops.length;i++){
+
+        const text = letters.charAt(
+            Math.floor(Math.random()*letters.length)
+        );
+
+        ctx.fillText(text,i*fontSize,drops[i]*fontSize);
+
+        if(drops[i]*fontSize > canvas.height && Math.random() > 0.975){
+            drops[i]=0;
+        }
+
+        drops[i]++;
+    }
+}
+
+setInterval(draw,35);
+
+window.addEventListener("resize",()=>{
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+});
+
+console.log("Cyber VLAN Security loaded.");
+
+</script>
+
+</body>
+</html>
